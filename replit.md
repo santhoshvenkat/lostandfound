@@ -2,9 +2,22 @@
 
 ## Overview
 
-LostFound AI is an intelligent lost and found matching system that uses Redis 8's vector search capabilities and OpenAI's vision models to automatically match lost items with found ones. The application provides real-time notifications and location-based discovery through a React frontend with Express.js backend architecture.
+LostFound AI is a modern lost and found matching system built with React and Express.js. Currently configured to run completely free without external dependencies.
 
-The system leverages AI image analysis to extract detailed descriptions from uploaded photos, converts these descriptions into embeddings for similarity search, and uses Redis as both a real-time data layer and vector database for instant matching. Users can report lost or found items by uploading photos, and the AI automatically suggests matches based on visual similarity and proximity.
+**Current Status (Free Mode):**
+- ✅ Basic item reporting and management
+- ✅ Location-based search using browser geolocation  
+- ✅ Real-time WebSocket communication
+- ✅ Responsive React interface with TypeScript
+- ✅ In-memory storage for development
+
+**Optional Premium Features (Requires API Keys):**
+- 🔑 AI image analysis (requires OPENAI_API_KEY)
+- 🔑 Vector similarity search (requires REDIS_HOST with Redis Stack)
+- 🔑 Advanced geospatial indexing (requires Redis)
+- 🔑 Real-time analytics streams (requires Redis)
+
+The system can be enhanced with AI image analysis and Redis vector search when API keys are provided, but works perfectly without them for basic lost & found functionality.
 
 ## User Preferences
 

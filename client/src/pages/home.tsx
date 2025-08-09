@@ -299,55 +299,68 @@ export default function Home() {
       <section className="py-12">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Powered by Redis 8</h2>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Technology Stack</h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              Our AI-powered matching system leverages the latest Redis 8 features for real-time, intelligent item matching
+              Built with modern web technologies. Currently running with in-memory storage - add Redis/OpenAI keys for advanced features
             </p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               {
+                icon: '⚛️',
+                title: 'React + TypeScript',
+                description: 'Modern frontend with full type safety and component-based architecture',
+                code: 'const [items, setItems] = useState<Item[]>([]);',
+                status: 'active'
+              },
+              {
+                icon: '🚀',
+                title: 'Express.js + WebSockets',
+                description: 'RESTful API with real-time communication capabilities',
+                code: 'app.get("/api/items", async (req, res) => {...}',
+                status: 'active'
+              },
+              {
+                icon: '💾',
+                title: 'In-Memory Storage',
+                description: 'Fast local storage for development. Add database for production',
+                code: 'const storage = new MemStorage();',
+                status: 'active'
+              },
+              {
                 icon: '🧠',
-                title: 'Vector Search (HNSW)',
-                description: 'AI image embeddings enable semantic similarity matching between lost and found items',
-                code: 'FT.SEARCH items "@embedding:[VECTOR_RANGE $radius $vec]"'
+                title: 'AI Vision (Optional)',
+                description: 'OpenAI image analysis - add OPENAI_API_KEY to enable',
+                code: 'analyzeItemImage(base64Image)',
+                status: 'disabled'
               },
               {
-                icon: '🌊',
-                title: 'Redis Streams',
-                description: 'Real-time event logging for user actions, matches, and analytics processing',
-                code: 'XADD matches:stream * user_id 123 item_id 456'
+                icon: '🔍',
+                title: 'Vector Search (Optional)',
+                description: 'Redis vector search for smart matching - add REDIS_HOST to enable',
+                code: 'FT.SEARCH items "@embedding:[VECTOR_RANGE]"',
+                status: 'disabled'
               },
               {
-                icon: '📡',
-                title: 'Pub/Sub Messaging',
-                description: 'Instant notifications when potential matches are found using publish/subscribe',
-                code: 'PUBLISH match:found "New match found!"'
-              },
-              {
-                icon: '📄',
-                title: 'Redis JSON',
-                description: 'Rich document storage for complex item metadata, location data, and user profiles',
-                code: 'JSON.SET item:123 $.location.lat 40.7128'
-              },
-              {
-                icon: '📈',
-                title: 'Time Series',
-                description: 'Track match success rates, response times, and usage analytics over time',
-                code: 'TS.ADD metrics:matches * 95.5'
-              },
-              {
-                icon: '🗺️',
-                title: 'Geospatial Indexing',
-                description: 'Location-based proximity matching to find items within specified distance ranges',
-                code: 'GEORADIUS locations 40.7128 -74.0060 5 km'
+                icon: '📍',
+                title: 'Location Services',
+                description: 'Browser geolocation for finding nearby items',
+                code: 'navigator.geolocation.getCurrentPosition()',
+                status: 'active'
               },
             ].map((feature, index) => (
-              <Card key={index} className="hover:shadow-lg transition-shadow">
+              <Card key={index} className={`hover:shadow-lg transition-shadow ${feature.status === 'disabled' ? 'opacity-60' : ''}`}>
                 <CardContent className="pt-8 text-center">
                   <div className="text-4xl mb-4">{feature.icon}</div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
+                  <div className="flex items-center justify-center mb-3">
+                    <h3 className="text-xl font-bold text-gray-900">{feature.title}</h3>
+                    <div className={`ml-2 px-2 py-1 rounded-full text-xs font-medium ${
+                      feature.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {feature.status === 'active' ? 'WORKING' : 'OPTIONAL'}
+                    </div>
+                  </div>
                   <p className="text-gray-600 mb-4">{feature.description}</p>
                   <div className="bg-gray-50 rounded-lg p-3 text-sm text-gray-700 font-mono text-left">
                     {feature.code}
@@ -370,37 +383,48 @@ export default function Home() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold">LostFound AI</h3>
-                  <p className="text-sm opacity-75">Powered by Redis 8</p>
+                  <p className="text-sm opacity-75">Free & Open Source</p>
                 </div>
               </div>
-              <p className="text-gray-400">
-                AI-powered lost and found matching system using advanced Redis features for real-time, intelligent item recovery.
+              <p className="text-gray-300 mb-6">
+                A modern lost & found platform built with React and Express.js. Currently running in free mode with in-memory storage.
               </p>
+              <div className="text-sm text-gray-400">
+                <h4 className="font-semibold mb-2">Current Status</h4>
+                <ul className="space-y-1">
+                  <li>✅ Basic item reporting & search</li>
+                  <li>✅ Location-based discovery</li>
+                  <li>✅ Real-time WebSocket updates</li>
+                  <li>🔑 AI features require OpenAI API key</li>
+                  <li>🔑 Advanced search requires Redis</li>
+                </ul>
+              </div>
             </div>
             
             <div>
               <h4 className="font-semibold mb-4">How It Works</h4>
               <ul className="space-y-2 text-gray-400">
-                <li>• Upload photo with AI analysis</li>
-                <li>• Vector search for similar items</li>
-                <li>• Real-time match notifications</li>
-                <li>• Location-based proximity</li>
+                <li>• Report lost or found items</li>
+                <li>• Browse nearby items by location</li>
+                <li>• Get real-time match notifications</li>
+                <li>• Contact item owners securely</li>
               </ul>
             </div>
             
             <div>
-              <h4 className="font-semibold mb-4">Technology</h4>
+              <h4 className="font-semibold mb-4">Features Available</h4>
               <ul className="space-y-2 text-gray-400">
-                <li>• Redis Vector Search (HNSW)</li>
-                <li>• Redis Streams & Pub/Sub</li>
-                <li>• Redis JSON & Time Series</li>
-                <li>• Geospatial Indexing</li>
+                <li>✅ Item reporting & management</li>
+                <li>✅ Location-based search</li>
+                <li>✅ Real-time updates</li>
+                <li>🔑 AI image analysis (optional)</li>
+                <li>🔑 Vector similarity (optional)</li>
               </ul>
             </div>
           </div>
           
           <div className="border-t border-gray-800 pt-8 mt-8 text-center text-gray-400">
-            <p>&copy; 2025 LostFound AI - Redis AI Challenge Entry. Built for the community.</p>
+            <p>&copy; 2025 LostFound AI - Free & Open Source. Built for the community.</p>
           </div>
         </div>
       </footer>
