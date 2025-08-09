@@ -5,9 +5,9 @@ const redis = new Redis({
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT || '6379'),
   password: process.env.REDIS_PASSWORD,
-  retryDelayOnFailover: 100,
   enableReadyCheck: false,
   lazyConnect: true,
+  maxRetriesPerRequest: 3,
 });
 
 export { redis };
@@ -64,7 +64,7 @@ export class RedisService {
         '$.imageEmbedding', 'AS', 'vector', 'VECTOR', 'HNSW', '6',
         'TYPE', 'FLOAT32', 'DIM', '1536', 'DISTANCE_METRIC', 'COSINE'
       );
-    } catch (error) {
+    } catch (error: any) {
       // Index might already exist
       if (!error.message.includes('Index already exists')) {
         console.error('Error creating index:', error);

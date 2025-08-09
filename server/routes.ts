@@ -363,14 +363,14 @@ function calculateConfidence(item1: any, item2: any): number {
   // Title similarity (simple keyword matching)
   const words1 = item1.title.toLowerCase().split(' ');
   const words2 = item2.title.toLowerCase().split(' ');
-  const commonWords = words1.filter(word => words2.includes(word));
+  const commonWords = words1.filter((word: string) => words2.includes(word));
   confidence += (commonWords.length / Math.max(words1.length, words2.length)) * 0.4;
 
   // AI description similarity (if available)
   if (item1.aiDescription && item2.aiDescription) {
     const desc1Words = item1.aiDescription.toLowerCase().split(' ');
     const desc2Words = item2.aiDescription.toLowerCase().split(' ');
-    const commonDescWords = desc1Words.filter(word => desc2Words.includes(word));
+    const commonDescWords = desc1Words.filter((word: string) => desc2Words.includes(word));
     confidence += (commonDescWords.length / Math.max(desc1Words.length, desc2Words.length)) * 0.3;
   }
 

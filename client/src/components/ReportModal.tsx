@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -60,7 +60,7 @@ export function ReportModal({ isOpen, onClose, type, onSuccess }: ReportModalPro
   });
 
   // Update form when AI analysis is available
-  useState(() => {
+  useEffect(() => {
     if (aiAnalysis) {
       form.setValue('title', aiAnalysis.suggestedTitle);
       form.setValue('description', aiAnalysis.description);
@@ -68,7 +68,7 @@ export function ReportModal({ isOpen, onClose, type, onSuccess }: ReportModalPro
     }
   }, [aiAnalysis, form]);
 
-  const handleImageUpload = async (result: UploadResult) => {
+  const handleImageUpload = async (result: any) => {
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
       

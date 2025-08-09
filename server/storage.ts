@@ -74,6 +74,11 @@ export class MemStorage implements IStorage {
       imageEmbedding: null,
       createdAt: now,
       updatedAt: now,
+      description: insertItem.description || null,
+      location: {
+        ...insertItem.location,
+        details: insertItem.location.details as string | undefined,
+      },
     };
     this.items.set(id, item);
     return item;
@@ -127,6 +132,7 @@ export class MemStorage implements IStorage {
       confirmedBy: null,
       createdAt: now,
       updatedAt: now,
+      distance: insertMatch.distance || null,
     };
     this.matches.set(id, match);
     return match;
@@ -181,6 +187,7 @@ export class MemStorage implements IStorage {
       id,
       read: false,
       createdAt: now,
+      matchId: insertNotification.matchId || null,
     };
     this.notifications.set(id, notification);
     return notification;
@@ -227,6 +234,7 @@ export class MemStorage implements IStorage {
       ...insertAnalytics,
       id,
       timestamp: now,
+      data: insertAnalytics.data || null,
     };
     this.analytics.set(id, analytics);
     return analytics;

@@ -99,11 +99,11 @@ export default function Home() {
   const mapItems = nearbyItems.slice(0, 20); // Limit for performance
 
   // Filter matches with their associated items
-  const matchesWithItems = recentMatches.map((match: Match) => {
-    const lostItem = recentItems.find((item: Item) => item.id === match.lostItemId);
-    const foundItem = recentItems.find((item: Item) => item.id === match.foundItemId);
+  const matchesWithItems = recentMatches.map((match: any) => {
+    const lostItem = recentItems.find((item: any) => item.id === match.lostItemId);
+    const foundItem = recentItems.find((item: any) => item.id === match.foundItemId);
     return { match, lostItem, foundItem };
-  }).filter(({ lostItem, foundItem }) => lostItem && foundItem);
+  }).filter(({ lostItem, foundItem }: { lostItem: any; foundItem: any }) => lostItem && foundItem);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -257,7 +257,7 @@ export default function Home() {
             </div>
           ) : matchesWithItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {matchesWithItems.map(({ match, lostItem, foundItem }) => (
+              {matchesWithItems.map(({ match, lostItem, foundItem }: { match: any; lostItem: any; foundItem: any }) => (
                 <MatchCard
                   key={match.id}
                   match={match}
@@ -285,8 +285,8 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <MapView
             items={mapItems}
-            userLocation={location}
-            center={location}
+            userLocation={location || undefined}
+            center={location || undefined}
             className="h-96"
             onItemClick={(item) => {
               showInfo(`${item.type === 'lost' ? 'Lost' : 'Found'} Item`, item.title);
