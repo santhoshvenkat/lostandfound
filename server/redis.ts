@@ -1,8 +1,18 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import Redis from 'ioredis';
 
 // Create Redis instance with proper error handling and fallback
 let redis: Redis | null = null;
 let redisAvailable = false;
+
+// Debug Redis environment variables
+console.log('Redis ENV check:', {
+  REDIS_HOST: process.env.REDIS_HOST,
+  REDIS_PORT: process.env.REDIS_PORT,
+  REDIS_PASSWORD: process.env.REDIS_PASSWORD ? '[SET]' : '[NOT SET]'
+});
 
 // Only try to connect to Redis if environment variables are provided
 if (process.env.REDIS_HOST && process.env.REDIS_HOST !== 'localhost') {
@@ -14,16 +24,25 @@ if (process.env.REDIS_HOST && process.env.REDIS_HOST !== 'localhost') {
       enableReadyCheck: false,
       lazyConnect: true,
       maxRetriesPerRequest: 1,
+      tls: {}, // Enable TLS for Redis Cloud
+      connectTimeout: 10000,
     });
 
     redis.on('connect', () => {
       redisAvailable = true;
-      console.log('Connected to Redis');
+      console.log('✅ Connected to Redis successfully!');
     });
 
     redis.on('error', (error) => {
       redisAvailable = false;
-      console.log('Redis unavailable, using in-memory storage:', error.message);
+      console.log('❌ Redis connection failed, using in-memory storage:', error.message);
+    });
+
+    // Test Redis connection
+    redis.connect().then(() => {
+      console.log('✅ Redis connection test successful!');
+    }).catch((error) => {
+      console.log('❌ Redis connection test failed:', error.message);
     });
   } catch (error) {
     console.log('Redis setup failed, using in-memory storage');
