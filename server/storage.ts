@@ -75,6 +75,9 @@ export class MemStorage implements IStorage {
       createdAt: now,
       updatedAt: now,
       description: insertItem.description || null,
+      imageUrl: insertItem.imageUrl || null,
+      contactName: insertItem.contactName || null,
+      contactInfo: insertItem.contactInfo || null,
       location: {
         ...insertItem.location,
         details: insertItem.location.details as string | undefined,

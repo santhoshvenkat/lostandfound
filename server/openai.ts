@@ -1,9 +1,20 @@
 import OpenAI from "openai";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
-});
+// Initialize OpenAI client only if API key is provided
+let openai: OpenAI | null = null;
+let openaiAvailable = false;
+
+const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "";
+if (apiKey && apiKey.length > 0) {
+  openai = new OpenAI({ 
+    apiKey: apiKey
+  });
+  openaiAvailable = true;
+  console.log('OpenAI initialized');
+} else {
+  console.log('No OpenAI API key found, AI features disabled');
+}
 
 export interface ImageAnalysisResult {
   detectedItems: string[];
@@ -14,6 +25,18 @@ export interface ImageAnalysisResult {
 }
 
 export async function analyzeItemImage(base64Image: string): Promise<ImageAnalysisResult> {
+  // Return mock data if OpenAI is not available
+  if (!openaiAvailable || !openai) {
+    console.log('OpenAI not available, returning mock analysis');
+    return {
+      detectedItems: ['Unknown Item'],
+      suggestedTitle: 'Item Found/Lost',
+      description: 'Item analysis unavailable (no AI service configured)',
+      category: 'other',
+      confidence: 0.5
+    };
+  }
+
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -58,6 +81,12 @@ export async function analyzeItemImage(base64Image: string): Promise<ImageAnalys
 }
 
 export async function generateImageEmbedding(imageDescription: string): Promise<number[]> {
+  // Return empty array if OpenAI is not available
+  if (!openaiAvailable || !openai) {
+    console.log('OpenAI not available, returning empty embedding');
+    return [];
+  }
+
   try {
     const response = await openai.embeddings.create({
       model: "text-embedding-3-small",
@@ -72,6 +101,12 @@ export async function generateImageEmbedding(imageDescription: string): Promise<
 }
 
 export async function generateSearchDescription(query: string): Promise<string> {
+  // Return original query if OpenAI is not available
+  if (!openaiAvailable || !openai) {
+    console.log('OpenAI not available, returning original query');
+    return query;
+  }
+
   try {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
