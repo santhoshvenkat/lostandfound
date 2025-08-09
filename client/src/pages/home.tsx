@@ -1,0 +1,427 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Navigation, Bell, Activity, TrendingUp, Users, Clock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { ReportModal } from '@/components/ReportModal';
+import { MapView } from '@/components/MapView';
+import { MatchCard } from '@/components/MatchCard';
+import { NotificationToast, ToastContainer, useToasts } from '@/components/NotificationToast';
+import { useWebSocket } from '@/hooks/useWebSocket';
+import { useGeolocation } from '@/hooks/useGeolocation';
+import { api } from '@/lib/api';
+import type { Item, Match, Analytics, WebSocketMessage } from '@/types';
+
+export default function Home() {
+  const [showLostModal, setShowLostModal] = useState(false);
+  const [showFoundModal, setShowFoundModal] = useState(false);
+  const queryClient = useQueryClient();
+  const { toasts, removeToast, showSuccess, showError, showInfo } = useToasts();
+  const { location } = useGeolocation();
+
+  // Fetch data
+  const { data: recentItems = [], isLoading: itemsLoading } = useQuery({
+    queryKey: ['/api/items'],
+    queryFn: () => api.getItems({ limit: 20 }),
+  });
+
+  const { data: recentMatches = [], isLoading: matchesLoading } = useQuery({
+    queryKey: ['/api/matches'],
+    queryFn: () => api.getMatches({ limit: 10 }),
+  });
+
+  const { data: analytics } = useQuery<Analytics>({
+    queryKey: ['/api/analytics'],
+    queryFn: () => api.getAnalytics(),
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  const { data: nearbyItems = [] } = useQuery({
+    queryKey: ['/api/search/nearby', location],
+    queryFn: () => location 
+      ? api.searchNearby({ lat: location.latitude, lon: location.longitude, radius: 5 })
+      : Promise.resolve([]),
+    enabled: !!location,
+  });
+
+  // WebSocket for real-time updates
+  useWebSocket((message: WebSocketMessage) => {
+    switch (message.type) {
+      case 'match_found':
+        showSuccess('New Match Found!', 'We found a potential match for an item near your location.');
+        // Refresh matches
+        queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+        break;
+      case 'match_confirmed':
+        showInfo('Match Confirmed', 'A match has been confirmed between two users.');
+        queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+        break;
+      default:
+        console.log('Unknown WebSocket message:', message);
+    }
+  });
+
+  const handleItemCreated = (item: Item) => {
+    showSuccess(
+      'Item Reported!', 
+      `${item.type === 'lost' ? 'Lost' : 'Found'} item "${item.title}" has been added. AI is searching for matches.`
+    );
+    
+    // Refresh relevant queries
+    queryClient.invalidateQueries({ queryKey: ['/api/items'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/analytics'] });
+    if (location) {
+      queryClient.invalidateQueries({ queryKey: ['/api/search/nearby'] });
+    }
+  };
+
+  const handleConfirmMatch = async (matchId: string) => {
+    try {
+      await api.confirmMatch(matchId, 'user');
+      showSuccess('Match Confirmed!', 'Contact information has been shared with both parties.');
+      queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+    } catch (error) {
+      showError('Error', 'Failed to confirm match. Please try again.');
+    }
+  };
+
+  const handleRejectMatch = async (matchId: string) => {
+    try {
+      await api.rejectMatch(matchId, 'user');
+      showInfo('Match Rejected', 'This match has been marked as not relevant.');
+      queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+    } catch (error) {
+      showError('Error', 'Failed to reject match. Please try again.');
+    }
+  };
+
+  // Get items for map display
+  const mapItems = nearbyItems.slice(0, 20); // Limit for performance
+
+  // Filter matches with their associated items
+  const matchesWithItems = recentMatches.map((match: Match) => {
+    const lostItem = recentItems.find((item: Item) => item.id === match.lostItemId);
+    const foundItem = recentItems.find((item: Item) => item.id === match.foundItemId);
+    return { match, lostItem, foundItem };
+  }).filter(({ lostItem, foundItem }) => lostItem && foundItem);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-800 text-white shadow-lg sticky top-0 z-40">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-white/20 backdrop-blur rounded-full p-2">
+                <Navigation className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold">LostFound AI</h1>
+                <p className="text-sm opacity-90">Powered by Redis 8</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              {/* Real-time indicator */}
+              <div className="flex items-center space-x-2 bg-white/20 backdrop-blur rounded-full px-3 py-1">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-sm">
+                  {analytics?.totalItems || 0} Active
+                </span>
+              </div>
+              
+              <button className="bg-white/20 backdrop-blur hover:bg-white/30 rounded-full p-2 transition-colors relative">
+                <Bell className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 bg-yellow-500 text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {toasts.length}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="bg-white shadow-sm border-b">
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Find Your Lost Items with AI
+            </h2>
+            <p className="text-gray-600 mb-8 text-lg">
+              Upload a photo and let our AI instantly match lost items with found ones using vector search and real-time notifications
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button 
+                onClick={() => setShowLostModal(true)}
+                className="bg-yellow-500 hover:bg-yellow-600 text-white px-8 py-4 text-lg font-semibold shadow-lg transition-all transform hover:scale-105"
+                size="lg"
+              >
+                <Activity className="w-5 h-5 mr-3" />
+                Report Lost Item
+              </Button>
+              <Button 
+                onClick={() => setShowFoundModal(true)}
+                className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-4 text-lg font-semibold shadow-lg transition-all transform hover:scale-105"
+                size="lg"
+              >
+                <Navigation className="w-5 h-5 mr-3" />
+                Report Found Item
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Dashboard */}
+      <section className="bg-gray-50 py-8">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <Card>
+              <CardContent className="pt-6 text-center">
+                <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Activity className="w-6 h-6 text-yellow-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">
+                  {analytics?.totalItems || 0}
+                </h3>
+                <p className="text-gray-600">Items Reported</p>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6 text-center">
+                <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <TrendingUp className="w-6 h-6 text-emerald-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">
+                  {analytics?.successfulMatches || 0}
+                </h3>
+                <p className="text-gray-600">Successful Matches</p>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6 text-center">
+                <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Clock className="w-6 h-6 text-indigo-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">
+                  {analytics?.avgResponseTime || 2.3}s
+                </h3>
+                <p className="text-gray-600">Avg Match Time</p>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6 text-center">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-6 h-6 text-purple-600" />
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">
+                  {analytics?.activeUsers || 0}
+                </h3>
+                <p className="text-gray-600">Active Users</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Matches */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-gray-900">Recent Matches</h2>
+            <div className="flex items-center space-x-2 text-sm text-gray-600">
+              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <span>Live updates via Redis Pub/Sub</span>
+            </div>
+          </div>
+          
+          {matchesLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[...Array(6)].map((_, i) => (
+                <Card key={i} className="animate-pulse">
+                  <CardContent className="pt-6">
+                    <div className="h-4 bg-gray-200 rounded mb-4"></div>
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <div className="h-24 bg-gray-200 rounded"></div>
+                      <div className="h-24 bg-gray-200 rounded"></div>
+                    </div>
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : matchesWithItems.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {matchesWithItems.map(({ match, lostItem, foundItem }) => (
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  lostItem={lostItem}
+                  foundItem={foundItem}
+                  onConfirm={handleConfirmMatch}
+                  onReject={handleRejectMatch}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="pt-6 text-center py-12">
+                <Navigation className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No matches found yet</h3>
+                <p className="text-gray-600">Report lost or found items to start finding matches with AI!</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </section>
+
+      {/* Interactive Map */}
+      <section className="bg-gray-50 py-12">
+        <div className="container mx-auto px-4">
+          <MapView
+            items={mapItems}
+            userLocation={location}
+            center={location}
+            className="h-96"
+            onItemClick={(item) => {
+              showInfo(`${item.type === 'lost' ? 'Lost' : 'Found'} Item`, item.title);
+            }}
+          />
+        </div>
+      </section>
+
+      {/* Technology Stack */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Powered by Redis 8</h2>
+            <p className="text-gray-600 text-lg max-w-2xl mx-auto">
+              Our AI-powered matching system leverages the latest Redis 8 features for real-time, intelligent item matching
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              {
+                icon: '🧠',
+                title: 'Vector Search (HNSW)',
+                description: 'AI image embeddings enable semantic similarity matching between lost and found items',
+                code: 'FT.SEARCH items "@embedding:[VECTOR_RANGE $radius $vec]"'
+              },
+              {
+                icon: '🌊',
+                title: 'Redis Streams',
+                description: 'Real-time event logging for user actions, matches, and analytics processing',
+                code: 'XADD matches:stream * user_id 123 item_id 456'
+              },
+              {
+                icon: '📡',
+                title: 'Pub/Sub Messaging',
+                description: 'Instant notifications when potential matches are found using publish/subscribe',
+                code: 'PUBLISH match:found "New match found!"'
+              },
+              {
+                icon: '📄',
+                title: 'Redis JSON',
+                description: 'Rich document storage for complex item metadata, location data, and user profiles',
+                code: 'JSON.SET item:123 $.location.lat 40.7128'
+              },
+              {
+                icon: '📈',
+                title: 'Time Series',
+                description: 'Track match success rates, response times, and usage analytics over time',
+                code: 'TS.ADD metrics:matches * 95.5'
+              },
+              {
+                icon: '🗺️',
+                title: 'Geospatial Indexing',
+                description: 'Location-based proximity matching to find items within specified distance ranges',
+                code: 'GEORADIUS locations 40.7128 -74.0060 5 km'
+              },
+            ].map((feature, index) => (
+              <Card key={index} className="hover:shadow-lg transition-shadow">
+                <CardContent className="pt-8 text-center">
+                  <div className="text-4xl mb-4">{feature.icon}</div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
+                  <p className="text-gray-600 mb-4">{feature.description}</p>
+                  <div className="bg-gray-50 rounded-lg p-3 text-sm text-gray-700 font-mono text-left">
+                    {feature.code}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-12 mt-16">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <div className="flex items-center space-x-3 mb-6">
+                <div className="bg-indigo-600 rounded-full p-2">
+                  <Navigation className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold">LostFound AI</h3>
+                  <p className="text-sm opacity-75">Powered by Redis 8</p>
+                </div>
+              </div>
+              <p className="text-gray-400">
+                AI-powered lost and found matching system using advanced Redis features for real-time, intelligent item recovery.
+              </p>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">How It Works</h4>
+              <ul className="space-y-2 text-gray-400">
+                <li>• Upload photo with AI analysis</li>
+                <li>• Vector search for similar items</li>
+                <li>• Real-time match notifications</li>
+                <li>• Location-based proximity</li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-4">Technology</h4>
+              <ul className="space-y-2 text-gray-400">
+                <li>• Redis Vector Search (HNSW)</li>
+                <li>• Redis Streams & Pub/Sub</li>
+                <li>• Redis JSON & Time Series</li>
+                <li>• Geospatial Indexing</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-800 pt-8 mt-8 text-center text-gray-400">
+            <p>&copy; 2025 LostFound AI - Redis AI Challenge Entry. Built for the community.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Modals */}
+      <ReportModal
+        isOpen={showLostModal}
+        onClose={() => setShowLostModal(false)}
+        type="lost"
+        onSuccess={handleItemCreated}
+      />
+      
+      <ReportModal
+        isOpen={showFoundModal}
+        onClose={() => setShowFoundModal(false)}
+        type="found"
+        onSuccess={handleItemCreated}
+      />
+
+      {/* Toast Notifications */}
+      <ToastContainer toasts={toasts} onClose={removeToast} />
+    </div>
+  );
+}
